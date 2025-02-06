@@ -2,6 +2,7 @@ package namespace.stedd.database.connection;
 
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
+import namespace.stedd.database.data.Table;
 
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
@@ -17,6 +18,7 @@ public class DatabaseManagementSystem {
 
     private String dbmsUrl;   /// Строка соединения с Базой данных
     private Connection connection;   /// Соединение с Базой данных
+    private String database;   /// Название Базы данных
     private ArrayList<Table> tables;   /// Таблицы, существующие в Базе данных
 
     /**
@@ -28,7 +30,8 @@ public class DatabaseManagementSystem {
      * @param user пользователь
      * @param password пароль
      */
-    DatabaseManagementSystem(ManagementSystem dbms, String address, String database, String user, String password) {
+    public DatabaseManagementSystem(ManagementSystem dbms, String address, String database, String user, String password) {
+        this.database = database;
         this.dbmsUrl = "jdbc:" + dbms.address() + "://" + address + ":" + dbms.port() + "/" + database;
         HikariConfig databaseConfiguration = new HikariConfig();
         databaseConfiguration.setJdbcUrl(dbmsUrl);
@@ -37,6 +40,7 @@ public class DatabaseManagementSystem {
         HikariDataSource dataSource = new HikariDataSource(databaseConfiguration);
         try { this.connection = dataSource.getConnection(); }
         catch (SQLException sqlException) { throw new RuntimeException(sqlException); }
+        defineTables();
     }
 
     /**
@@ -48,9 +52,10 @@ public class DatabaseManagementSystem {
             ArrayList<Table> tables = new ArrayList<>();
 
             DatabaseMetaData metaData = this.connection.getMetaData();
-            ResultSet query = metaData.getTables(null, null, "%", null);
+            ResultSet query = metaData.getTables(this.database, null, "%", null);
             while (query.next()) {
                 tables.add(new Table(query.getString(3), this.connection));
+                /// System.out.println(tables.get(tables.size() - 1).name());
             }
 
             this.tables = tables;
@@ -60,8 +65,13 @@ public class DatabaseManagementSystem {
         }
     }
 
-
-
-
+    /**
+     * Получить список существующих таблиц.
+     * @author Namespace Stedd
+     * @return список таблиц
+     */
+    public ArrayList<Table> tables() {
+        return this.tables;
+    }
 
 }

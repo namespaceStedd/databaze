@@ -1,4 +1,4 @@
-package namespace.stedd.database.connection;
+package namespace.stedd.database.data;
 
 import java.sql.Connection;
 import java.sql.ResultSet;
@@ -20,7 +20,7 @@ public class Table {
      * @param name название таблицы
      * @param connection подключение к Базе данных
      */
-    Table(String name, Connection connection) {
+    public Table(String name, Connection connection) {
         this.name = name;
         this.fields = defineTableFields(connection);
     }
@@ -38,6 +38,7 @@ public class Table {
             ResultSet fields = connection.getMetaData().getColumns(null, null, this.name, null);
             while (fields.next()) {
                 tableFields.add(fields.getString("COLUMN_NAME"));
+                /// System.out.println(" -> " + tableFields.get(tableFields.size() - 1));
             }
         }
         catch (SQLException sqlException) {
@@ -45,6 +46,24 @@ public class Table {
         }
 
         return tableFields;
+    }
+
+    /**
+     * Получить название таблицы.
+     * @author Namespace Stedd
+     * @return название таблицы
+     */
+    public String name() {
+        return this.name;
+    }
+
+    /**
+     * Получить список существующих полей таблицы.
+     * @author Namespace Stedd
+     * @return список полей
+     */
+    public ArrayList<String> fields() {
+        return this.fields;
     }
 
 }

@@ -5,7 +5,7 @@ package namespace.stedd.database.connection;
  * @author Namespace Stedd
  */
 public enum ManagementSystem {
-    MySQL("sqlserver", 3306),   /// MySQL Database
+    MySQL("mysql", 3306),   /// MySQL Database
     PostgreSQL("postgresql", 5432);   /// PostgreSQL Database
 
     private String address;   /// Адрес СУБД
