@@ -2,6 +2,9 @@ package namespace.stedd.database.connection;
 
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
+import namespace.stedd.database.crud.Crud;
+import namespace.stedd.database.crud.Select;
+import namespace.stedd.database.crud.buddy.EveryBuddy;
 import namespace.stedd.database.data.Table;
 
 import java.sql.Connection;
@@ -72,6 +75,30 @@ public class DatabaseManagementSystem {
      */
     public ArrayList<Table> tables() {
         return this.tables;
+    }
+
+    /**
+     * Выполнение запроса.
+     * @author Namespace Stedd
+     * @param crud сущность запроса
+     * @return успех выполнения запроса
+     */
+    public boolean executeQuery(Crud crud) {
+        // TODO: выполнение
+        System.out.println("\n\nЗапрос: " + crud.query() + "\n\n");
+        return true;
+    }
+
+    /**
+     * Выполнение запроса чтения данных.
+     * @author Namespace Stedd
+     * @param select сущность запроса чтения данных
+     * @return успех выполнения запроса
+     */
+    public boolean select(Select select) {
+        // TODO: выполнение
+        System.out.println("\n\nЗапрос чтения: " + select.query(select.additions()) + "\n\n");
+        return true;
     }
 
 }

@@ -2,6 +2,7 @@ package namespace.stedd.database.crud;
 
 import namespace.stedd.database.crud.buddy.SelectBuddy;
 import namespace.stedd.database.crud.component.Source;
+import namespace.stedd.database.crud.component.Type;
 import namespace.stedd.database.data.Converter;
 import namespace.stedd.database.data.Field;
 
@@ -21,6 +22,7 @@ public class Select extends Crud {
      * @param select тело запроса
      */
     public Select(SelectBuddy select) {
+        this.type = Type.SELECT;
         this.distinct = Converter.toString(select.fields(), ",", "*");
         this.source = Source.FROM;
         this.table = select.table();
@@ -51,10 +53,10 @@ public class Select extends Crud {
      */
     private String[] detectAdditions(Field order, Integer count) {
         ArrayList<String> additions = new ArrayList<>();
-        if (order != null) {
+        if (order != null)
             additions = order.detectOrder(additions);
-            if (count != null) additions.add(" LIMIT " + count);
-        }
+        if (count != null)
+            additions.add(" LIMIT " + count);
         return Converter.toArray(additions, String.class);
     }
 

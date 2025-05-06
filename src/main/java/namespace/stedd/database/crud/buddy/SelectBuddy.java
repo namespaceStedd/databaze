@@ -24,9 +24,9 @@ public class SelectBuddy extends EveryBuddy {
      */
     public SelectBuddy(DatabaseManagementSystem database, String table) {
         this.database = database;
-        if (!this.verifyTableName())
-            throw new RuntimeException("Указанной таблицы не существует в Базе данных!!!");
         this.table = table;
+        if (!this.verifyTableName())
+            throw new RuntimeException("Указанной таблицы " + table + " не существует в Базе данных!!!");
     }
 
     /**

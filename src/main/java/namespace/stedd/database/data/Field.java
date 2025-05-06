@@ -79,7 +79,7 @@ public class Field {
     public ArrayList<String> detectOrder(ArrayList<String> additions) {
         if (this.isValid() && value != null) {
             boolean sorting = Boolean.parseBoolean(value);
-            additions.add(" ORDER BY " + name + (sorting ? Order.ASC : Order.DESC));
+            additions.add(" ORDER BY " + name + " " +  (sorting ? Order.ASC : Order.DESC));
         }
         return additions;
     }

@@ -21,11 +21,12 @@ public class Converter {
     public static <T> String toString(ArrayList<T> stringable, String delimiter, String ifNull) {
         if (stringable != null && !stringable.isEmpty()) {
             StringBuilder enumeration = new StringBuilder();
-            for (Object object : stringable)
-                if (object != null)
-                    enumeration.append(object).append(delimiter);
+            for (T t : stringable)
+                if (t != null)
+                    enumeration.append(t).append(delimiter);
             if (!enumeration.isEmpty())
                 enumeration.delete(enumeration.length() - delimiter.length(), enumeration.length()).toString();
+            return enumeration.toString();
         }
         return ifNull;
     }
