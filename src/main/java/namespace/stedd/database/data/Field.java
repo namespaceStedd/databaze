@@ -104,4 +104,59 @@ public class Field {
         else list = new ArrayList<>();
         return list;
     }
+
+    /**
+     * Определение записываемых Полей и их значений.
+     * @author Namespace Stedd
+     * @param fields перечисление записываемых Полей и их значений
+     * @return записываемые Поля
+     */
+    public static Field insertEnum(ArrayList<Field> fields) {
+        StringBuilder names = new StringBuilder(), values = new StringBuilder();
+        for (Field field : fields) {
+            if (field.isValid()) {
+                names.append(field.name).append(", ");
+                values.append('\'').append(field.value).append("\',");
+            }
+        }
+        names.insert(0, " (");
+        names.replace(names.length() - 1, names.length(), ") ");
+        values.insert(0, " (");
+        values.replace(values.length() - 1, values.length(), ") ");
+        return new Field(names.toString(), values.toString());
+    }
+
+    /**
+     * Определение перезаписываемых Полей и их значений.
+     * @author Namespace Stedd
+     * @param fields перечисление перезаписываемых Полей и их значений
+     * @param keys перечисление ключей обновления таблицы
+     * @param crosshairParameter ключ связывания ключей обновления
+     * @return перезаписываемые Поля
+     */
+    public static Field updateEnum(ArrayList<Field> fields, ArrayList<Field> keys, String crosshairParameter) {
+        return new Field(
+                " WHERE " + toFieldEquation(keys, crosshairParameter),
+                toFieldEquation(fields, ",")
+        );
+    }
+
+    /**
+     * Преобразование поля в строку равенства обновления.
+     * @author NamespaceStedd
+     * @param fields преобразуемые поля
+     * @param typedDelimiter типизированный разделитель
+     * @return строка равенства
+     */
+    private static String toFieldEquation(ArrayList<Field> fields, String typedDelimiter) {
+        StringBuilder equation = new StringBuilder();
+        for (Field field : fields)
+            if (field.isValid())
+                equation.append(field).append(typedDelimiter);
+                // equation.append(field.name).append('=').append('\'').append(field.value).append("\',");
+        if (equation.length() < typedDelimiter.length()) {
+            return "";
+        }
+        return equation.delete(equation.length() - typedDelimiter.length(), equation.length()).toString();
+    }
 }

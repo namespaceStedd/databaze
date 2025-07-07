@@ -1,9 +1,9 @@
 package namespace.stedd.database.crud;
 
 import namespace.stedd.database.crud.buddy.InsertBuddy;
+import namespace.stedd.database.crud.component.Source;
+import namespace.stedd.database.crud.component.Type;
 import namespace.stedd.database.data.Field;
-
-import java.util.ArrayList;
 
 /**
  * Обработка запроса на добавление данных в таблицу.
@@ -11,7 +11,7 @@ import java.util.ArrayList;
  */
 public class Insert extends Crud {
 
-    ArrayList<Field> inserts;   /// Записываемые поля
+    // private ArrayList<Field> inserts;   /// Записываемые поля
 
     /**
      * Создание запроса на добавление данных в таблицу.
@@ -19,7 +19,10 @@ public class Insert extends Crud {
      * @param insert тело запроса
      */
     public Insert(InsertBuddy insert) {
+        this.type = Type.INSERT;
+        this.source = Source.INTO;
         this.table = insert.table();
-        this.inserts = insert.values();
+        Field fields = Field.insertEnum(insert.values());
+        this.inserts = fields.name() + " VALUES " + fields.value();
     }
 }

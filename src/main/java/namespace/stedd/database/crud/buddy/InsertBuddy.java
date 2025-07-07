@@ -16,22 +16,14 @@ public class InsertBuddy extends EveryBuddy {
      * Создание приятеля запроса на запись данных в таблицы.
      * @author Namespace Stedd
      * @param database соединение с Базой данных
-     * @param table таблица, в которой ищутся данные
+     * @param table таблица, в которую записываются данные
      * @param values записываемые в таблицу значения
      */
     public InsertBuddy(DatabaseManagementSystem database, String table, ArrayList<Field> values) {
         this.database = database;
         this.table = table;
+        // System.out.println(values);
         this.values = verifyFields(values);
-    }
-
-    /**
-     * Получение названия таблицы для записи данных.
-     * @author Namespace Stedd
-     * @return название таблицы
-     */
-    public String table() {
-        return this.table;
     }
 
     /**
@@ -40,7 +32,7 @@ public class InsertBuddy extends EveryBuddy {
      * @return записываемые Поля таблицы
      */
     public ArrayList<Field> values() {
-        return this.verifyFields(values);
+        return this.verifyFields(this.values);
     }
 
     /**
@@ -58,6 +50,7 @@ public class InsertBuddy extends EveryBuddy {
      * @param value добавленное значение
      */
     public void addValue(Field value) {
+        /// TODO: Добавить везде проверку
         this.values.add(value);
     }
 }

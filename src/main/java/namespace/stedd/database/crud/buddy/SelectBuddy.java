@@ -30,15 +30,6 @@ public class SelectBuddy extends EveryBuddy {
     }
 
     /**
-     * Получение названия таблицы для выборки данных.
-     * @author Namespace Stedd
-     * @return название таблицы
-     */
-    public String table() {
-        return this.table;
-    }
-
-    /**
      * Получение искомых Полей таблицы.
      * @author Namespace Stedd
      * @return искомые Поля таблицы

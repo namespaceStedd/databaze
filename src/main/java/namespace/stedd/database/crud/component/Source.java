@@ -6,6 +6,8 @@ package namespace.stedd.database.crud.component;
  */
 public enum Source {
     DEFAULT(""),   /// Источник данных по умолчанию
+    INTO(" INTO "),   /// Запись источника данных
+    SET(" SET "),   /// Обновление источника данных
     FROM(" FROM ");   /// Уточнение источника данных
 
     private String prefix;   /// Источник данных
@@ -22,12 +24,27 @@ public enum Source {
     /**
      * Получение уточнения источника данных.
      * @author Namespace Stedd
+     * @param table указанные таблицы
+     * @return запрос с участием источника
+     */
+    public String clarify(String table) {
+        return switch (this) {
+            case DEFAULT -> "";
+            case INTO -> INTO.prefix + table;
+            case SET -> table + SET.prefix;
+            case FROM -> FROM.prefix + table;
+        };
+    }
+
+    /**
+     * Получение уточнения источника данных.
+     * @author Namespace Stedd
      * @param tables указанные таблицы
      * @return запрос с участием источника
      */
-    public String clarify(String... tables) {
+    public String clarifyOld(String... tables) {
         return switch (this) {
-            case DEFAULT -> "";
+            case DEFAULT, INTO, SET -> "";
             case FROM -> {
                 if (tables != null) {
                     StringBuilder data = new StringBuilder();

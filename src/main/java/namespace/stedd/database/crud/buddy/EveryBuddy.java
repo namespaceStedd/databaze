@@ -15,6 +15,15 @@ public class EveryBuddy {
     protected String table;   /// Название таблицы
 
     /**
+     * Получение названия таблицы для выборки данных.
+     * @author Namespace Stedd
+     * @return название таблицы
+     */
+    public String table() {
+        return this.table;
+    }
+
+    /**
      * Проверка существования таблицы, к которой происходят попытки обращения.
      * @author Namespace Stedd
      * @return статус существования
@@ -57,6 +66,8 @@ public class EveryBuddy {
      * @return лишённый несуществующих полей список
      */
     protected ArrayList<Field> verifyFields(ArrayList<Field> fields) {
+        // if (fields == null)
+        //     return new ArrayList<>();
         for (Field field : fields)
             if (!findTable().fields().contains(field.name()))
                 fields.remove(field);

@@ -12,6 +12,7 @@ public class Crud {
     protected String distinct = "";   /// Выбираемые значения
     protected Source source = Source.DEFAULT;   /// Источник данных
     protected String table = "information_schema.tables";   /// Таблица, из которой происходит выборка значений
+    protected String inserts = "";   /// Записываемые или обновляемые значения
     protected String filter = "";   /// Фильтрация необходимых данных
 
     /**
@@ -27,6 +28,7 @@ public class Crud {
                     .append(' ')
                     .append(distinct)
                     .append(source.clarify(table))
+                    .append(inserts)
                     .append(filter);
             if (additions != null)
                 for (String addition : additions)
