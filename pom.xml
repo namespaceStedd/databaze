@@ -9,11 +9,12 @@
 		<relativePath/>
 	</parent>
 	<groupId>namespace.stedd</groupId>
-	<artifactId>Database</artifactId>
+	<artifactId>database</artifactId>
 	<version>1.1</version>
-	<name>database</name>
+	<packaging>jar</packaging>
+	<name>Database</name>
 	<description>Реализация общения с Базой данных</description>
-	<url/>
+	<url>https://github.com/namespaceStedd/JavaDatabaseControl</url>
 	<licenses>
 		<license>
 			<name>Namespace Stedd</name>
@@ -21,14 +22,34 @@
 		</license>
 	</licenses>
 	<distributionManagement>
-		<repository>
+		<!-- <repository>
 			<id>github</id>
 			<name>namespaceStedd</name>
 			<url>https://maven.pkg.github.com/namespaceStedd/JavaDatabaseControl</url>
+		</repository> -->
+		<repository>
+			<id>internal.repo</id>
+			<name>Temporary Staging Repository</name>
+			<url>file://${project.build.directory}/deploy</url>
 		</repository>
 	</distributionManagement>
 	<developers>
-		<developer/>
+		<developer>
+			<id>namespaceStedd</id>
+			<name>Alex ITX PSU</name>
+			<email></email>
+			<url>http://itx19.site</url>
+			<organization>ITX</organization>
+			<organizationUrl>http://itx19.site</organizationUrl>
+			<roles>
+				<role>architect</role>
+				<role>developer</role>
+			</roles>
+			<timezone>Asia/Yekaterinburg</timezone>
+			<properties>
+				<picUrl></picUrl>
+			</properties>
+		</developer>
 	</developers>
 	<scm>
 		<connection/>
@@ -38,23 +59,13 @@
 	</scm>
 	<properties>
 		<java.version>17</java.version>
+		<github.global.server>github</github.global.server>
 	</properties>
 	<dependencies>
-		<!-- Чисто для отладки, потом можно будет удалить!!! -->
-		<dependency>
-			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-tomcat</artifactId>
-		</dependency>
-		<dependency>
-			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-web</artifactId>
-		</dependency>
-
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-jdbc</artifactId>
 		</dependency>
-
 		<dependency>
 			<groupId>com.mysql</groupId>
 			<artifactId>mysql-connector-j</artifactId>
@@ -70,42 +81,102 @@
 			<artifactId>h2</artifactId>
 			<scope>runtime</scope>
 		</dependency>
-		<dependency>
-			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-test</artifactId>
-			<scope>test</scope>
-		</dependency>
 	</dependencies>
-
 	<build>
-		<plugins>
-			<plugin>
-				<groupId>org.springframework.boot</groupId>
-				<artifactId>spring-boot-maven-plugin</artifactId>
-			</plugin>
-			<plugin>
-				<artifactId>maven-compiler-plugin</artifactId>
-				<configuration>
-					<source>${java.version}</source>
-					<target>${java.version}</target>
-				</configuration>
-			</plugin>
-			<plugin>
-				<artifactId>maven-deploy-plugin</artifactId>
-				<version>2.8.1</version>
-				<configuration>
-					<altDeploymentRepository>internal.repo::default::file://${project.build.directory}/mvn-repo</altDeploymentRepository>
-				</configuration>
-			</plugin>
-		</plugins>
-
-		<extensions>
-			<extension>
-				<groupId>org.apache.maven.wagon</groupId>
-				<artifactId>wagon-http</artifactId>
-				<version>2.10</version>
-			</extension>
-		</extensions>
+		<pluginManagement>
+			<plugins>
+				<plugin>
+					<groupId>org.springframework.boot</groupId>
+					<artifactId>spring-boot-maven-plugin</artifactId>
+				</plugin>
+				<plugin>
+					<artifactId>maven-compiler-plugin</artifactId>
+					<configuration>
+						<source>${java.version}</source>
+						<target>${java.version}</target>
+					</configuration>
+				</plugin>
+				<plugin>
+					<artifactId>maven-deploy-plugin</artifactId>
+					<version>2.8.1</version>
+					<configuration>
+						<altDeploymentRepository>internal.repo::default::file://${project.build.directory}/mvn-repo</altDeploymentRepository>
+					</configuration>
+				</plugin>
+				<!-- Для вёрстки -->
+				<plugin>
+					<groupId>org.apache.maven.plugins</groupId>
+					<artifactId>maven-compiler-plugin</artifactId>
+					<configuration>
+						<annotationProcessorPaths>
+							<path>
+								<groupId>org.projectlombok</groupId>
+								<artifactId>lombok</artifactId>
+								<version>1.18.36</version>
+							</path>
+						</annotationProcessorPaths>
+					</configuration>
+				</plugin>
+				<plugin>
+					<groupId>org.apache.maven.plugins</groupId>
+					<artifactId>maven-jar-plugin</artifactId>
+					<version>3.1.1</version>
+				</plugin>
+				<plugin>
+					<groupId>org.apache.maven.plugins</groupId>
+					<artifactId>maven-source-plugin</artifactId>
+					<version>3.0.1</version>
+					<executions>
+						<execution>
+							<id>attach-sources</id>
+							<goals>
+								<goal>jar</goal>
+							</goals>
+						</execution>
+					</executions>
+				</plugin>
+				<plugin>
+					<artifactId>maven-deploy-plugin</artifactId>
+					<version>2.8.1</version>
+					<configuration>
+						<altDeploymentRepository>internal.repo::default::file://${project.build.directory}/deploy</altDeploymentRepository>
+					</configuration>
+				</plugin>
+				<plugin>
+					<groupId>com.github.github</groupId>
+					<artifactId>site-maven-plugin</artifactId>
+					<version>0.8</version>
+					<configuration>
+						<!-- git commit message -->
+						<message>Maven Database ${project.version}</message>
+						<!-- disable webpage processing -->
+						<noJekyll>true</noJekyll>
+						<!-- matches distribution management repository url above -->
+						<outputDirectory>${project.build.directory}/deploy</outputDirectory>
+						<!-- remote branch name -->
+						<branch>main</branch>
+						<!-- If you remove this then the old artifact will be removed and new
+                         one will replace. But with the merge tag you can just release by changing
+                                                          the version -->
+						<merge>true</merge>
+						<includes>
+							<include>**/*</include>
+						</includes>
+						<!-- github repo name -->
+						<repositoryName>JavaDatabaseControl</repositoryName>
+						<!-- github username -->
+						<repositoryOwner>namespaceStedd</repositoryOwner>
+					</configuration>
+					<executions>
+						<execution>
+							<goals>
+								<goal>site</goal>
+							</goals>
+							<phase>deploy</phase>
+						</execution>
+					</executions>
+				</plugin>
+			</plugins>
+		</pluginManagement>
 	</build>
-
 </project>
