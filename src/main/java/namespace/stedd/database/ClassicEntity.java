@@ -3,13 +3,14 @@ package namespace.stedd.database;
 import com.google.gson.Gson;
 import com.google.gson.ToNumberPolicy;
 import namespace.stedd.data.Converter;
-import namespace.stedd.data.reflection.AnnotationSplitter;
 import namespace.stedd.data.type.ExObject;
+import namespace.stedd.data.type.ExoCollection;
+import namespace.stedd.data.type.ExoField;
 import namespace.stedd.data.type.ExoString;
 import namespace.stedd.database.adapter.TimeStampAdapter;
 import namespace.stedd.database.field.constraints.PrimaryKey;
-import namespace.stedd.database.rule.FilterPairsCreationRule;
-import namespace.stedd.database.rule.UpdatePairsCreationRule;
+import namespace.stedd.database.rule.FilterKeyPair;
+import namespace.stedd.database.rule.UpdateKeyPair;
 import namespace.stedd.runnable.RoadRunner;
 
 import java.lang.reflect.Array;
@@ -20,7 +21,6 @@ import java.util.Map;
 
 /**
  * Классическая сущность таблицы.
- * TODO: Подумать над тем, чтобы создавать статические ЭКЗЕМПЛЯРЫ CreationRule, а не динамические...
  * @author Namespace Stedd
  */
 public class ClassicEntity implements ExObject {
@@ -33,9 +33,33 @@ public class ClassicEntity implements ExObject {
             .registerTypeAdapter(LocalDateTime.class, TimeStampAdapter.create())
             .create();
 
-    protected transient String table;   // Используемая таблица
-    protected final transient FilterPairsCreationRule filterPairsCreationRule;   // Правило преобразования поля в строку фильтрующей пары "ключ-значение"
-    protected final transient UpdatePairsCreationRule updatePairsCreationRule;   // Правило преобразования поля в строку обновляющей пары "ключ-значение"
+    /**
+     * Используемая таблица.
+     */
+    protected transient String table;
+
+    /**
+     * Правило разделения столбцов.
+     */
+    protected final transient ExoField.Split.Rule selectionRule;
+
+    /**
+     * Разделённые поля.
+     */
+    protected final transient ExoField.Split splitFields;
+
+    private String table_catalog;   // Название базы данных, содержащей таблицу (всегда текущая база данных)
+    private String table_schema;   // Название схемы, содержащей таблицу
+    private String table_name;   // Название таблицы
+    private String table_type;   // Тип таблицы
+    private String self_referencing_column_name;   // Применение к функции, недоступной в PostgreSQL
+    private String reference_generation;   // Применение к функции, недоступной в PostgreSQL
+    private String user_defined_type_catalog;   // Название базы данных, в которой содержится тип (всегда текущая база данных)
+    private String user_defined_type_schema;   // Название схемы, в которой содержится тип
+    private String user_defined_type_name;   // Название базового типа данных
+    private String is_insertable_into;   // Допуск к вставке данных в эту таблицу
+    private String is_typed;   // Показатель принадлежности к типизированной таблице
+    private String commit_action;   // Ещё не реализованная функция
 
     /**
      * Создание классической сущности таблицы.
@@ -44,8 +68,11 @@ public class ClassicEntity implements ExObject {
      */
     public ClassicEntity(String table)  {
         this.table = table;
-        this.filterPairsCreationRule = FilterPairsCreationRule.create(this);
-        this.updatePairsCreationRule = UpdatePairsCreationRule.create(this);
+        this.selectionRule = field -> {
+            field.setAccessible(true);
+            return field.getAnnotation(PrimaryKey.class) != null;
+        };
+        this.splitFields = ExoField.Split.create(this.getClass().getDeclaredFields(), this.selectionRule);
     }
 
     /**
@@ -163,14 +190,11 @@ public class ClassicEntity implements ExObject {
      */
     public String getClassicInsertOrUpdateQuery() {
         return RoadRunner.runWithException(() -> {
-            // Получение разделённых полей
-            AnnotationSplitter.Fields splittedFields = AnnotationSplitter.split(this, PrimaryKey.class);
-            String filterFields = splittedFields.getAnnotatedFields(",");
             // TODO: в зависимости от СУБД
             // Возврат INSERT-ON-CONFLICT-UPDATE-SQL-запроса на основе INSERT-SQL-запроса
             return this.getClassicInsertQuery().split(";")[0] +
-                    " ON CONFLICT (" + filterFields +
-                    ") DO UPDATE SET " + splittedFields.getFields(false, ",", this.updatePairsCreationRule) + ';';
+                    " ON CONFLICT (" + ExoCollection.toArrayString(this.splitFields.getSelectedFields(), ",") +
+                    ") DO UPDATE " + UpdateKeyPair.getSetCondition(this, this.splitFields.getFreeFields()) + ';';
         }, ";");
     }
 
@@ -182,10 +206,9 @@ public class ClassicEntity implements ExObject {
     public String getClassicUpdateQuery() {
         return RoadRunner.runWithException(() -> {
             // Получение разделённых полей
-            AnnotationSplitter.Fields splittedFields = AnnotationSplitter.split(this, PrimaryKey.class);
-            String filterPairs = splittedFields.getFields(true, " AND ", this.filterPairsCreationRule),
-                    updatePairs = splittedFields.getFields(false, ",", this.updatePairsCreationRule);
-            return "UPDATE " + this.table + " SET " + updatePairs + " WHERE " + filterPairs + ";";
+            String filterPairs = FilterKeyPair.getWhereCondition(this, this.splitFields.getSelectedFields()),
+                    updatePairs = UpdateKeyPair.getSetCondition(this, this.splitFields.getFreeFields());
+            return "UPDATE " + this.table + updatePairs + filterPairs + ";";
         }, ";");
     }
 
@@ -196,8 +219,8 @@ public class ClassicEntity implements ExObject {
      */
     public String getClassicDeleteQuery() {
         // Получение разделённых полей
-        AnnotationSplitter.Fields splittedFields = AnnotationSplitter.split(this, PrimaryKey.class);
-        return "DELETE FROM " + this.table + " WHERE " + splittedFields.getFields(true, " AND ", this.filterPairsCreationRule) + ';';
+        String filter = FilterKeyPair.getWhereCondition(this, this.splitFields.getSelectedFields());
+        return ExoString.notNullStatus(filter) ? "DELETE FROM " + this.table + filter + ';' : "";
     }
 
     /**

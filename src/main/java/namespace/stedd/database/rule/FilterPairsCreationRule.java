@@ -8,9 +8,9 @@ import java.lang.reflect.Field;
 
 /**
  * Правило преобразования поля в строку фильтрующей пары "ключ-значение".
- * TODO: Унифицировать и для KeyPair
  * @author Namespace Stedd
  */
+@Deprecated(since = "2.1", forRemoval = true)
 public class FilterPairsCreationRule implements AnnotationSplitter.FieldRule {
 
     private final ClassicEntity entity;   // Классическая сущность таблицы

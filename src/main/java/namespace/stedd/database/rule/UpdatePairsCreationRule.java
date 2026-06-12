@@ -10,6 +10,7 @@ import java.lang.reflect.Field;
  * Правило преобразования поля в строку обновляющей пары "ключ-значение".
  * @author Namespace Stedd
  */
+@Deprecated(since = "2.1", forRemoval = true)
 public class UpdatePairsCreationRule implements AnnotationSplitter.FieldRule {
 
     private final ClassicEntity entity;   // Классическая сущность таблицы

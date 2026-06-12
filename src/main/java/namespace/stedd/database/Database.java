@@ -1,216 +1,389 @@
 package namespace.stedd.database;
 
-import com.zaxxer.hikari.HikariConfig;
-import com.zaxxer.hikari.HikariDataSource;
+import namespace.stedd.data.Converter;
+import namespace.stedd.data.cincout.OutputSystem;
+import namespace.stedd.database.logic.OrderBy;
+import namespace.stedd.database.logic.Where;
+import namespace.stedd.database.rule.FilterKeyPair;
 
 import javax.sql.DataSource;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.sql.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
- * Перечисление существующих СУБД.
+ * Центр управления взаимодействием с базой данных.
  * @author Namespace Stedd
  */
-public enum Database {
-
-    // TODO: Оперировать ключевыми словами через интерфейсы
-    // TODO: Прописать пользователя MySQL по умолчанию!
-
-    MySQL("jdbc:mysql://", 3306, "", "", ""),   // MySQL СУБД
-    PostgreSQL("jdbc:postgresql://", 5432, "postgres", "postgres", "org.postgresql.Driver"),   // PostgreSQL СУБД
-    ;
-
-    private final String prefix;   // Префикс подключения
-    private final int port;   // Порт по умолчанию
-    private final String user;   // Пользователь по умолчанию
-    private final String database;   // База данных по умолчанию
-    private final String driver;   // Драйвер базы данных
+public class Database {
 
     /**
-     * Создание системы управления базой данных.
-     * @author Namespace Stedd
-     * @param prefix префикс подключения
-     * @param port порт по умолчанию
-     * @param user пользователь по умолчанию
-     * @param database база данных по умолчанию
-     * @param driver драйвер базы данных
+     * Фабрика соединений с источником данных.
      */
-    Database(String prefix, int port, String user, String database, String driver) {
-        this.prefix = prefix;
-        this.port = port;
-        this.user = user;
-        this.database = database;
-        this.driver = driver;
+    private final DataSource dataSource;
+
+    /**
+     * Система вывода информации.
+     */
+    private final OutputSystem outputSystem;
+
+    /**
+     * Создание центра взаимодействия с базой данных.
+     * @author Namespace Stedd
+     * @param dataSource фабрика соединений с источником данных
+     */
+    public Database(DataSource dataSource) {
+        this.dataSource = dataSource;
+        this.outputSystem = OutputSystem.EMPTY;
     }
 
     /**
-     * Получение префикса подключения.
+     * Создание центра взаимодействия с базой данных.
      * @author Namespace Stedd
-     * @return префикс подключения
+     * @param dataSource фабрика соединений с источником данных
+     * @param outputSystem система вывода информации
      */
-    public String getPrefix() {
-        return this.prefix;
+    public Database(DataSource dataSource, OutputSystem outputSystem) {
+        this.dataSource = dataSource;
+        this.outputSystem = outputSystem;
     }
 
     /**
-     * Получение порта по умолчанию.
+     * Получение данных из определённой таблицы по сущности.
      * @author Namespace Stedd
-     * @return порт по умолчанию
+     * @param tableClass класс таблицы
+     * @param where условия фильтрации данных
+     * @return сущность таблицы
+     * @param <T> универсальный параметр типа
      */
-    public int getPort() {
-        return this.port;
+    public <T extends ClassicEntity> List<T> select(Class<T> tableClass, FilterKeyPair... where) {
+        return this.select(tableClass, "", where);
     }
 
     /**
-     * Получение пользователя по умолчанию.
+     * Получение данных из определённой таблицы по сущности.
      * @author Namespace Stedd
-     * @return пользователь по умолчанию
+     * @param tableClass класс таблицы
+     * @param where условия фильтрации данных
+     * @return сущность таблицы
+     * @param <T> универсальный параметр типа
      */
-    public String getUser() {
-        return this.user;
+    public <T extends ClassicEntity> List<T> select(Class<T> tableClass, Where.Builder where) {
+        return this.select(tableClass, where.build(), "");
     }
 
     /**
-     * Получение базы данных по умолчанию.
+     * Получение данных из определённой таблицы по сущности.
      * @author Namespace Stedd
-     * @return база данных по умолчанию
+     * @param tableClass класс таблицы
+     * @param order порядок сортировки
+     * @return сущность таблицы
+     * @param <T> универсальный параметр типа
      */
-    public String getDatabase() {
-        return this.database;
+    public <T extends ClassicEntity> List<T> select(Class<T> tableClass, OrderBy.Builder order) {
+        return this.select(tableClass, "", order.build());
     }
 
     /**
-     * Получение драйвера базы данных.
+     * Получение данных из определённой таблицы по сущности.
      * @author Namespace Stedd
-     * @return драйвер базы данных
+     * @param tableClass класс таблицы
+     * @param limit устанавливаемое ограничение выборки строк
+     * @return сущность таблицы
+     * @param <T> универсальный параметр типа
      */
-    public String getDriver() {
-        return this.driver;
+    public <T extends ClassicEntity> List<T> select(Class<T> tableClass, long limit) {
+        return this.select(tableClass, "", "", limit);
     }
 
     /**
-     * Получение фабрики соединений с источником данных.
+     * Получение данных из определённой таблицы по сущности.
      * @author Namespace Stedd
-     * @return фабрика соединений с источником данных
+     * @param tableClass класс таблицы
+     * @param where условия фильтрации данных
+     * @param order порядок сортировки
+     * @return сущность таблицы
+     * @param <T> универсальный параметр типа
      */
-    public DataSource getDataSource() {
-        return this.getDataSource("localhost", this.port, this.user, "", this.database);
+    public <T extends ClassicEntity> List<T> select(Class<T> tableClass, Where.Builder where, OrderBy.Builder order) {
+        return this.select(tableClass, where.build(), order.build());
     }
 
     /**
-     * Получение фабрики соединений с источником данных.
+     * Получение данных из определённой таблицы по сущности.
      * @author Namespace Stedd
-     * @param address IP-адрес базы данных
-     * @return фабрика соединений с источником данных
+     * @param tableClass класс таблицы
+     * @param where условия фильтрации данных
+     * @param limit устанавливаемое ограничение выборки строк
+     * @return сущность таблицы
+     * @param <T> универсальный параметр типа
      */
-    public DataSource getDataSource(String address) {
-        return this.getDataSource(address, this.port, this.user, "", this.database);
+    public <T extends ClassicEntity> List<T> select(Class<T> tableClass, Where.Builder where, long limit) {
+        return this.select(tableClass, where.build(), "", limit);
     }
 
     /**
-     * Получение фабрики соединений с источником данных.
+     * Получение данных из определённой таблицы по сущности.
      * @author Namespace Stedd
-     * @param address IP-адрес базы данных
-     * @param port порт базы данных
-     * @return фабрика соединений с источником данных
+     * @param tableClass класс таблицы
+     * @param order порядок сортировки
+     * @param limit устанавливаемое ограничение выборки строк
+     * @return сущность таблицы
+     * @param <T> универсальный параметр типа
      */
-    public DataSource getDataSource(String address, int port) {
-        return this.getDataSource(address, port, this.user, "", this.database);
+    public <T extends ClassicEntity> List<T> select(Class<T> tableClass, OrderBy.Builder order, long limit) {
+        return this.select(tableClass, "", order.build(), limit);
     }
 
     /**
-     * Получение фабрики соединений с источником данных.
+     * Получение данных из определённой таблицы по сущности.
      * @author Namespace Stedd
-     * @param address IP-адрес базы данных
-     * @param user пользователь базы данных
-     * @return фабрика соединений с источником данных
+     * @param tableClass класс таблицы
+     * @param where условия фильтрации данных
+     * @param order порядок сортировки
+     * @return сущность таблицы
+     * @param <T> универсальный параметр типа
      */
-    public DataSource getDataSource(String address, String user) {
-        return this.getDataSource(address, this.port, user, "", this.database);
+    public <T extends ClassicEntity> List<T> select(Class<T> tableClass, Where.Builder where, String order) {
+        return this.select(tableClass, where.build(), order);
     }
 
     /**
-     * Получение фабрики соединений с источником данных.
+     * Получение данных из определённой таблицы по сущности.
      * @author Namespace Stedd
-     * @param address IP-адрес базы данных
-     * @param port порт базы данных
-     * @param user пользователь базы данных
-     * @return фабрика соединений с источником данных
+     * @param tableClass класс таблицы
+     * @param where условия фильтрации данных
+     * @param order порядок сортировки
+     * @return сущность таблицы
+     * @param <T> универсальный параметр типа
      */
-    public DataSource getDataSource(String address, int port, String user) {
-        return this.getDataSource(address, port, user, "", this.database);
+    public <T extends ClassicEntity> List<T> select(Class<T> tableClass, String where, OrderBy.Builder order) {
+        return this.select(tableClass, where, order.build());
     }
 
     /**
-     * Получение фабрики соединений с источником данных.
+     * Получение данных из определённой таблицы по сущности.
      * @author Namespace Stedd
-     * @param address IP-адрес базы данных
-     * @param user пользователь базы данных
-     * @param database название базы данных
-     * @return фабрика соединений с источником данных
+     * @param tableClass класс таблицы
+     * @param where условия фильтрации данных
+     * @param order порядок сортировки
+     * @return сущность таблицы
+     * @param <T> универсальный параметр типа
      */
-    public DataSource getDataSource(String address, String user, String database) {
-        return this.getDataSource(address, this.port, user, "", database);
+    public <T extends ClassicEntity> List<T> select(Class<T> tableClass, String where, String order) {
+        return this.select(tableClass, where, order, Long.MAX_VALUE);
     }
 
     /**
-     * Получение фабрики соединений с источником данных.
+     * Получение данных из определённой таблицы по сущности.
      * @author Namespace Stedd
-     * @param address IP-адрес базы данных
-     * @param user пользователь базы данных
-     * @param password пароль пользователя базы данных
-     * @param database название базы данных
-     * @return фабрика соединений с источником данных
+     * @param tableClass класс таблицы
+     * @param where условия фильтрации данных
+     * @param order порядок сортировки
+     * @param limit устанавливаемое ограничение выборки строк
+     * @return сущность таблицы
+     * @param <T> универсальный параметр типа
      */
-    public DataSource getDataSource(String address, String user, String password, String database) {
-        return this.getDataSource(address, this.port, user, password, database);
+    public <T extends ClassicEntity> List<T> select(Class<T> tableClass, Where.Builder where, OrderBy.Builder order, long limit) {
+        return this.select(tableClass, where.build(), order.build(), limit);
     }
 
     /**
-     * Получение фабрики соединений с источником данных.
+     * Получение данных из определённой таблицы по сущности.
      * @author Namespace Stedd
-     * @param address IP-адрес базы данных
-     * @param port порт базы данных
-     * @param user пользователь базы данных
-     * @param password пароль пользователя базы данных
-     * @return фабрика соединений с источником данных
+     * @param tableClass класс таблицы
+     * @param where условия фильтрации данных
+     * @param order порядок сортировки
+     * @param limit устанавливаемое ограничение выборки строк
+     * @return сущность таблицы
+     * @param <T> универсальный параметр типа
      */
-    public DataSource getDataSource(String address, int port, String user, String password) {
-        return this.getDataSource(address, port, user, password, this.database);
+    public <T extends ClassicEntity> List<T> select(Class<T> tableClass, String where, String order, long limit) {
+        // String query = classicEntity.getClassicSelectQuery();
+        List<T> data = new ArrayList<>();
+        try {
+            // Получение запроса по выборке данных по умолчанию
+            Method selectQueryGetter = tableClass.getDeclaredMethod("getClassicSelectQuery");
+            selectQueryGetter.setAccessible(true);
+            String selectQuery = (String) selectQueryGetter.invoke(null);
+            // String selectQuery = T.getClassicSelectQuery();
+            // Добавление условий выборки
+            if (Converter.notNullStatus(where)) {
+                selectQuery = selectQuery.replace(";", " " + where + ";");
+            }
+            System.out.println("DEBUG SELECT: " + selectQuery);
+            // Добавление сортировки
+            if (Converter.notNullStatus(order)) {
+                selectQuery = selectQuery.replace(";", " " + order + ";");
+            }
+            System.out.println("DEBUG SELECT-2: " + selectQuery);
+            // Установка ограничений
+            if (limit >= 0) {
+                selectQuery = selectQuery.replace(";", " LIMIT " + limit + ";");
+            }
+            System.out.println("DEBUG SELECT+2: " + selectQuery);
+            // Перебор полученных значений
+            for (Map<String, Object> row : this.select(selectQuery)) {
+                T t = T.getFromDatabaseRow(row, tableClass);
+                data.add(t);
+            }
+        }
+        catch (NoSuchMethodException | InvocationTargetException | IllegalAccessException exception) {
+            this.outputSystem.except(exception);
+            data = new ArrayList<>();
+        }
+        return data;
     }
 
     /**
-     * Получение фабрики соединений с источником данных.
+     * Получение данных из определённой таблицы по сущности.
      * @author Namespace Stedd
-     * @param address IP-адрес базы данных
-     * @param port порт базы данных
-     * @param user пользователь базы данных
-     * @param password пароль пользователя базы данных
-     * @param database название базы данных
-     * @return фабрика соединений с источником данных
+     * @param tableClass класс таблицы
+     * @param order порядок сортировки
+     * @param where условия фильтрации данных
+     * @return сущность таблицы
+     * @param <T> универсальный параметр типа
      */
-    public DataSource getDataSource(String address, int port, String user, String password, String database) {
-        // Hikari настройка
-        HikariConfig configuration = new HikariConfig();
-        configuration.setDriverClassName(this.driver);
-        configuration.setJdbcUrl(this.prefix + address + ":" + port + "/" + database);
-        configuration.setUsername(user);
-        configuration.setPassword(password);
+    public <T extends ClassicEntity> List<T> select(Class<T> tableClass, String order, FilterKeyPair... where) {
+        return this.select(tableClass, order, FilterKeyPair.getWhereCondition(where));
+    }
 
-        // Настройки пула
-        configuration.setMaximumPoolSize(20);   // Максимальное количество соединений в пуле подключений
-        configuration.setMinimumIdle(5);   // Минимальное количество ожидающих соединений
-        configuration.setIdleTimeout(5 * 60 * 1000);   // Максимальное Время ожидающего соединения
-        configuration.setConnectionTimeout(20 * 1000);   // Максимальное Время ожидания подключения
-        configuration.setMaxLifetime(20 * 60 * 1000);   // Максимальное Время соединения
+    /**
+     * Получение данных из определённой таблицы по запросу.
+     * @author Namespace Stedd
+     * @param query запрос по получению данных
+     * @return данные таблицы по запросу
+     */
+    public List<Map<String, Object>> select(String query) {
+        // Если по ошибке пришёл NULL, обрабатываем...
+        if (!Converter.notNullStatus(query)) {
+            return new ArrayList<>();
+        }
+        List<Map<String, Object>> data = new ArrayList<>();
+        try (Connection connection = this.dataSource.getConnection(); Statement statement = connection.createStatement()) {
+            // Набор данных по запросу
+            ResultSet resultSet = statement.executeQuery(query);
+            // Извлечение метадаты
+            ResultSetMetaData metaData = resultSet.getMetaData();
+            // Пока есть строки
+            while (resultSet.next()) {
+                Map<String, Object> row = new HashMap<>();
+                for (int i = 1; i <= metaData.getColumnCount(); i++) {
+                    row.put(metaData.getColumnName(i), resultSet.getObject(i));
+                }
+                data.add(row);
+            }
+            connection.close();
+        }
+        catch (SQLException | NullPointerException exception) {
+            this.outputSystem.except(exception);
+            data = new ArrayList<>();
+        }
+        return data;
+    }
 
-        // Оптимизация производительности
-        configuration.setLeakDetectionThreshold(60 * 1000);   // Максимальное Время нахождения соединения вне пула
-        configuration.addDataSourceProperty("cachePrepStmts", true);   // Кеширование подготовленных SQL-запросов
-        configuration.addDataSourceProperty("prepStmtCacheSize", 250);   // Размер пула соединений
-        configuration.addDataSourceProperty("prepStmtCacheSqlLimit", 2048);   // Максимальный размер одного утверждения
-        // TODO: In Property Keys?
+    /**
+     * Выполнение запроса по добавлению данных.
+     * @author Namespace Stedd
+     * @param entity программная сущность таблицы
+     * @param updateOnConflict возможность попытки обновления данных при конфликте ключей
+     * @return результат выполнения
+     */
+    public boolean insert(ClassicEntity entity, boolean updateOnConflict) {
+        return entity != null && this.insert(updateOnConflict ?
+                entity.getClassicInsertOrUpdateQuery() :
+                entity.getClassicInsertQuery());
+    }
 
-        // Преобразование настройки в фабрику соединений
-        return new HikariDataSource(configuration);
+    /**
+     * Выполнение запроса по добавлению данных.
+     * @author Namespace Stedd
+     * @param query выполняемый запрос
+     * @return результат выполнения
+     */
+    public boolean insert(String query) {
+        return this.execute(query);
+    }
+
+    /**
+     * Выполнение запроса по обновлению данных.
+     * @author Namespace Stedd
+     * @param entity программная сущность таблицы
+     * @return результат выполнения
+     */
+    public boolean update(ClassicEntity entity) {
+        return entity != null && this.update(entity.getClassicUpdateQuery());
+    }
+
+    /**
+     * Выполнение запроса по обновлению данных.
+     * @author Namespace Stedd
+     * @param query выполняемый запрос
+     * @return результат выполнения
+     */
+    public boolean update(String query) {
+        return this.execute(query);
+    }
+
+    /**
+     * Выполнение запроса по удалению данных.
+     * @author Namespace Stedd
+     * @param entity программная сущность таблицы
+     * @return результат выполнения
+     */
+    public boolean delete(ClassicEntity entity) {
+        return entity != null && this.delete(entity.getClassicDeleteQuery());
+    }
+
+    /**
+     * Выполнение запроса по удалению данных.
+     * @author Namespace Stedd
+     * @param query выполняемый запрос
+     * @return результат выполнения
+     */
+    public boolean delete(String query) {
+        return this.execute(query);
+    }
+
+    /**
+     * Выполнение запроса по добавлению / обновлению / удалению данных.
+     * @author Namespace Stedd
+     * @param query выполняемый запрос
+     * @return результат выполнения
+     */
+    public boolean execute(String query) {
+        try (Connection connection = this.dataSource.getConnection(); Statement statement = connection.createStatement()) {
+            // TODO: В зависимости от СУБД
+            statement.execute("BEGIN TRANSACTION;");
+            boolean executed = statement.executeUpdate(query) > 0;
+            statement.execute(executed ? "COMMIT TRANSACTION;" : "ROLLBACK TRANSACTION;");
+            return executed;
+        }
+        catch (SQLException | NullPointerException exception) {
+            this.outputSystem.except(exception);
+            this.outputSystem.write("Rollback: " + this.rollbackTransaction());;
+            return false;
+        }
+    }
+
+    /**
+     * Прерывание текущей транзакции.
+     * @author Namespace Stedd
+     * @return результат прерывания
+     */
+    public boolean rollbackTransaction() {
+        try (Connection connection = this.dataSource.getConnection(); Statement statement = connection.createStatement()) {
+            statement.execute("ROLLBACK TRANSACTION;");
+            return true;
+        }
+        catch (SQLException | NullPointerException exception) {
+            this.outputSystem.except(exception);
+            return false;
+        }
     }
 
 }
